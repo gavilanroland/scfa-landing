@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCFA - Simulador Interactivo de Comex</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+  <!-- Header con Logo Oficial Incorporado -->
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
+      <div class="flex items-center gap-4">
+        <!-- Logo SCFA para fondo oscuro -->
+        <img src="SCFA-logo-vectorial-fondo-oscuro.svg" alt="SCFA Logo" class="h-10 w-auto object-contain">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
+          Motor Comex Interactivo
+        </span>
+      </div>
+      <div class="text-xs text-slate-400 hidden sm:block">
+        Simulador de Ruta, Tiempos, Costos y Matriz de Riesgo
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-white">Simulador de Operación de Comercio Exterior</h1>
+      <p class="text-slate-400 mt-1">Configure la ruta de exportación de punta a punta. El motor calculará tramos terrestres, flete marítimo, aranceles, días de tránsito y la matriz de riesgo correspondiente.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- CONTROLES Y CONFIGURACIÓN DE RUTA (IZQUIERDA) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- 1. Carga de Producto y Nomenclador -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+            1. Selección de Producto
+          </h2>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Producto a Exportar</label>
+            <select id="productSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="olive_oil">Aceite de Oliva Virgen Extra (Vidrio)</option>
+              <option value="wine">Vino Fino Embotellado</option>
+              <option value="processed_food">Conservas / Alimentos Procesados</option>
+            </select>
+          </div>
+
+          <!-- Nomenclador Aduanero Detectado -->
+          <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-slate-400 uppercase font-semibold block">Posición Arancelaria (HS Code)</span>
+              <span id="hsCodeDisplay" class="font-mono text-sm font-bold text-amber-400">1509.20.00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-slate-400 uppercase font-semibold block">Alícuota Arancelaria</span>
+              <span id="dutyRateDisplay" class="font-mono text-sm font-bold text-blue-400">1.20 EUR / 100kg</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Cantidad (Botellas/Unid)</label>
+              <input type="number" id="unitsCount" value="15000" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Costo Ex-Works/Unid ($)</label>
+              <input type="number" id="unitCostExw" value="3.50" step="0.10" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. RUTA LOGÍSTICA (ORIGEN -> PUERTO -> DESTINO) -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            2. Configuración de Ruta
+          </h2>
+
+          <!-- Origen Terrestre -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Ciudad de Origen</label>
+              <select id="originCity" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:ring-2 focus:ring-blue-500">
+                <option value="sanjuan">San Juan (1,100 km al puerto)</option>
+                <option value="mendoza">Mendoza (1,050 km al puerto)</option>
+                <option value="cordoba">Córdoba (700 km al puerto)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Puerto Salida (Origen)</label>
+              <select id="portOrigin" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:ring-2 focus:ring-blue-500">
+                <option value="bue">Puerto de Buenos Aires</option>
+                <option value="ros">Puerto de Rosario</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tramo Marítimo y Destino -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Puerto Llegada (Destino)</label>
+              <select id="portDest" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:ring-2 focus:ring-blue-500">
+                <option value="rotterdam">Rotterdam (Países Bajos)</option>
+                <option value="hamburg">Hamburgo (Alemania)</option>
+                <option value="barcelona">Barcelona (España)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Depósito Final</label>
+              <select id="finalWarehouse" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:ring-2 focus:ring-blue-500">
+                <option value="local_hub">Depósito Zona Portuaria (50km)</option>
+                <option value="inland_eu">Hub Regional Centro Europa (450km)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tipo de Equipo -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Contenedor Seleccionado</label>
+            <select id="containerType" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:ring-2 focus:ring-blue-500">
+              <option value="dry_thermal">20' Dry + Thermal Liner (Aislante)</option>
+              <option value="reefer">20' Reefer (Temperatura Controlada 15-18°C)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3. ACTIVACIÓN DE EVENTOS EVENTUALES (SIMULACIÓN DE INCIDENCIAS) -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-3">
+          <h2 class="text-base font-semibold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            3. Disparadores de Eventualidades
+          </h2>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer text-xs">
+            <span>Aduana Origen: Canal Rojo (+3 días, +$450)</span>
+            <input type="checkbox" id="riskCustomsRed" class="accent-amber-500 rounded">
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer text-xs">
+            <span>Fallo Certificación NIMF15 Palets (+4 días, +$850)</span>
+            <input type="checkbox" id="riskPallets" class="accent-amber-500 rounded">
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer text-xs">
+            <span>Pérdida de Cut-Off / Rollover (+7 días, +$1,200)</span>
+            <input type="checkbox" id="riskRollover" class="accent-rose-500 rounded">
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer text-xs">
+            <span>Inspección Sanitaria Físico-Química en Destino (+5 días, +$1,100)</span>
+            <input type="checkbox" id="riskSanitary" class="accent-amber-500 rounded">
+          </label>
+        </div>
+
+      </div>
+
+      <!-- PANELES DE SALIDA, DÍAS, COSTOS Y GRÁFICOS (DERECHA) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- RESUMEN PRINCIPAL Y CRITICIDAD -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+          <div class="flex justify-between items-start border-b border-slate-800 pb-3">
+            <div>
+              <span class="text-xs text-slate-400 uppercase font-semibold">Resumen General de Operación</span>
+              <h2 id="routeTitleDisplay" class="text-xl font-bold text-white mt-0.5">San Juan ➔ Rotterdam</h2>
+            </div>
+            <!-- Badge de Factor Más Crítico -->
+            <div class="text-right">
+              <span class="text-[10px] text-slate-400 uppercase font-semibold block">Punto de Mayor Criticidad</span>
+              <span id="criticalFactorBadge" class="inline-block mt-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                Tránsito Marítimo (24 Días)
+              </span>
+            </div>
+          </div>
+
+          <!-- Métricas KPI Rápidas -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase block">Tiempo Total</span>
+              <span id="kpiDays" class="text-xl font-bold text-blue-400">38 días</span>
+            </div>
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase block">Flete & Logística</span>
+              <span id="kpiLogisticsCost" class="text-xl font-bold text-slate-100">$0</span>
+            </div>
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase block">Costo Landed/Unid</span>
+              <span id="kpiUnitLanded" class="text-xl font-bold text-emerald-400">$0.00</span>
+            </div>
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase block">Sobrecosto Eventual</span>
+              <span id="kpiExtraCost" class="text-xl font-bold text-rose-400">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRÁFICO 1: TIEMPO Y COSTO ACUMULADO -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl">
+          <h3 class="text-sm font-semibold text-slate-300 mb-3">Gráfico 1: Escalamiento de Tiempo (Días) y Costo ($ USD) por Fase</h3>
+          <div class="h-56 relative">
+            <canvas id="costTimeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- GRÁFICO 2: MATRIZ DE RIESGO DE EVENTUALES -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl">
+          <h3 class="text-sm font-semibold text-slate-300 mb-3">Gráfico 2: Matriz de Riesgo Operativo (Probabilidad % vs Impacto USD)</h3>
+          <div class="h-56 relative">
+            <canvas id="riskMatrixChart"></canvas>
+          </div>
+        </div>
+
+        <!-- TABLA DESGLOSADA DE ÍTEMS -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl">
+          <h3 class="text-sm font-semibold text-slate-200 mb-3">Items y Costos Completados Automáticamente</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                <tr>
+                  <th class="p-2">Concepto</th>
+                  <th class="p-2">Detalle / Criterio</th>
+                  <th class="p-2 text-center">Días</th>
+                  <th class="p-2 text-right">Costo ($ USD)</th>
+                </tr>
+              </thead>
+              <tbody id="itemsTableBody" class="divide-y divide-slate-800/60 font-mono">
+                <!-- Inyectado mediante JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- LÓGICA REESCRITA Y ROBUSTA EN JAVASCRIPT -->
+  <script>
+    let costTimeChart = null;
+    let riskMatrixChart = null;
+
+    // CATÁLOGO DE DATOS Y REGLAS DE NEGOCIO
+    const productCatalog = {
+      olive_oil: { name: 'Aceite de Oliva', hsCode: '1509.20.00', dutyRate: '1.20 EUR/100kg', dutyFactor: 0.04 },
+      wine: { name: 'Vino Fino Embotellado', hsCode: '2204.21.00', dutyRate: '13.10 EUR/hl', dutyFactor: 0.06 },
+      processed_food: { name: 'Conservas / Alimentos', hsCode: '2005.99.00', dutyRate: '5.20% Ad Valorem', dutyFactor: 0.052 }
+    };
+
+    const originRates = {
+      sanjuan: { name: 'San Juan', km: 1100, cost: 1650, days: 2 },
+      mendoza: { name: 'Mendoza', km: 1050, cost: 1550, days: 2 },
+      cordoba: { name: 'Córdoba', km: 700, cost: 1100, days: 1 }
+    };
+
+    const portDestRates = {
+      rotterdam: { name: 'Rotterdam (NLD)', seaDays: 24, seaCost: 3200 },
+      hamburg: { name: 'Hamburgo (DEU)', seaDays: 26, seaCost: 3400 },
+      barcelona: { name: 'Barcelona (ESP)', seaDays: 20, seaCost: 2900 }
+    };
+
+    const warehouseRates = {
+      local_hub: { name: 'Depósito Local', km: 50, cost: 350, days: 1 },
+      inland_eu: { name: 'Hub Regional Centro Europa', km: 450, cost: 950, days: 2 }
+    };
+
+    // INICIALIZACIÓN DE GRÁFICOS
+    function initCharts() {
+      const ctx1 = document.getElementById('costTimeChart').getContext('2d');
+      costTimeChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['Embalaje', 'Aduana AR', 'Flete Int.', 'Puerto AR', 'Marítimo', 'Aduana Dest.', 'Flete Final'],
+          datasets: [
+            {
+              label: 'Días Acumulados',
+              data: [2, 4, 6, 9, 33, 36, 37],
+              type: 'line',
+              borderColor: '#3b82f6',
+              backgroundColor: '#3b82f6',
+              borderWidth: 3,
+              tension: 0.2,
+              yAxisID: 'yDays'
+            },
+            {
+              label: 'Costo por Fase ($ USD)',
+              data: [450, 350, 1650, 600, 3400, 850, 350],
+              backgroundColor: '#10b981',
+              borderRadius: 4,
+              yAxisID: 'yCost'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1' } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            yDays: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Días Acumulados', color: '#3b82f6' },
+              ticks: { color: '#3b82f6' },
+              grid: { color: '#1e293b' }
+            },
+            yCost: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'Costo ($ USD)', color: '#10b981' },
+              ticks: { color: '#10b981' },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('riskMatrixChart').getContext('2d');
+      riskMatrixChart = new Chart(ctx2, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Riesgos de la Ruta',
+            data: [
+              { x: 25, y: 450, label: 'Aduana Canal Rojo' },
+              { x: 20, y: 850, label: 'Observación NIMF15' },
+              { x: 15, y: 1200, label: 'Rollover Buque' },
+              { x: 30, y: 1100, label: 'Inspección Sanitaria' }
+            ],
+            backgroundColor: '#f43f5e',
+            pointRadius: 8,
+            pointHoverRadius: 12
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const raw = item.raw;
+                  return `${raw.label}: Impacto $${raw.y} USD (Probabilidad: ${raw.x}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 0,
+              max: 100,
+              title: { display: true, text: 'Probabilidad Estimada (%)', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: '#1e293b' }
+            },
+            y: {
+              min: 0,
+              max: 1800,
+              title: { display: true, text: 'Impacto Financiero ($ USD)', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: '#1e293b' }
+            }
+          }
+        }
+      });
+    }
+
+    // FUNCIÓN PRINCIPAL DE RE-CÁLCULO E INTERACCIÓN
+    function updateSimulation() {
+      const prodKey = document.getElementById('productSelect').value;
+      const originKey = document.getElementById('originCity').value;
+      const portDestKey = document.getElementById('portDest').value;
+      const whKey = document.getElementById('finalWarehouse').value;
+      const containerType = document.getElementById('containerType').value;
+      const unitsCount = parseFloat(document.getElementById('unitsCount').value) || 1;
+      const unitCostExw = parseFloat(document.getElementById('unitCostExw').value) || 0;
+
+      const riskCustomsRed = document.getElementById('riskCustomsRed').checked;
+      const riskPallets = document.getElementById('riskPallets').checked;
+      const riskRollover = document.getElementById('riskRollover').checked;
+      const riskSanitary = document.getElementById('riskSanitary').checked;
+
+      const prod = productCatalog[prodKey];
+      const origin = originRates[originKey];
+      const portDest = portDestRates[portDestKey];
+      const wh = warehouseRates[whKey];
+
+      document.getElementById('hsCodeDisplay').innerText = prod.hsCode;
+      document.getElementById('dutyRateDisplay').innerText = prod.dutyRate;
+      document.getElementById('routeTitleDisplay').innerText = `${origin.name} ➔ ${portDest.name.split(' ')[0]}`;
+
+      let containerExtra = containerType === 'reefer' ? 1200 : 200;
+
+      let phases = [
+        { name: 'Embalaje y Carga', desc: `Preparación en ${origin.name}`, days: 2 + (riskPallets ? 4 : 0), cost: 450 + (riskPallets ? 850 : 0) },
+        { name: 'Aduana Origen', desc: 'Permiso de embarque', days: 2 + (riskCustomsRed ? 3 : 0), cost: 350 + (riskCustomsRed ? 450 : 0) },
+        { name: 'Flete Terrestre Int.', desc: `Tramo ${origin.name} - Puerto (${origin.km} km)`, days: origin.days, cost: origin.cost },
+        { name: 'Puerto Salida', desc: 'Gate-in y Estiba', days: 3 + (riskRollover ? 7 : 0), cost: 600 + (riskRollover ? 1200 : 0) },
+        { name: 'Tránsito Marítimo', desc: `Vía Atlántico a ${portDest.name}`, days: portDest.seaDays, cost: portDest.seaCost + containerExtra },
+        { name: 'Aduana / Inspección', desc: `Ingreso y Control en ${portDest.name.split(' ')[0]}`, days: 3 + (riskSanitary ? 5 : 0), cost: 850 + (riskSanitary ? 1100 : 0) },
+        { name: 'Flete Final Destino', desc: `Entrega a ${wh.name} (${wh.km} km)`, days: wh.days, cost: wh.cost }
+      ];
+
+      const tableBody = document.getElementById('itemsTableBody');
+      tableBody.innerHTML = '';
+
+      let totalDays = 0;
+      let totalLogisticsCost = 0;
+      let cumulativeDays = 0;
+      let daysAccumArray = [];
+      let costPerPhaseArray = [];
+
+      phases.forEach(p => {
+        totalDays += p.days;
+        totalLogisticsCost += p.cost;
+        cumulativeDays += p.days;
+
+        daysAccumArray.push(cumulativeDays);
+        costPerPhaseArray.push(p.cost);
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="p-2 font-sans font-medium text-slate-200">${p.name}</td>
+          <td class="p-2 font-sans text-slate-400">${p.desc}</td>
+          <td class="p-2 text-center font-bold text-blue-400">${p.days}d</td>
+          <td class="p-2 text-right font-bold text-slate-100">$${p.cost.toLocaleString('en-US')}</td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+      const totalExwCost = unitsCount * unitCostExw;
+      const dutyCostTotal = totalExwCost * prod.dutyFactor;
+      const grandTotalCost = totalExwCost + totalLogisticsCost + dutyCostTotal;
+      const unitLanded = grandTotalCost / unitsCount;
+      const extraCostSum = (riskCustomsRed ? 450 : 0) + (riskPallets ? 850 : 0) + (riskRollover ? 1200 : 0) + (riskSanitary ? 1100 : 0);
+
+      document.getElementById('kpiDays').innerText = `${totalDays} días`;
+      document.getElementById('kpiLogisticsCost').innerText = `$${totalLogisticsCost.toLocaleString('en-US')}`;
+      document.getElementById('kpiUnitLanded').innerText = `$${unitLanded.toFixed(2)}`;
+      document.getElementById('kpiExtraCost').innerText = `$${extraCostSum.toLocaleString('en-US')}`;
+
+      let maxPhase = phases.reduce((prev, curr) => (prev.days > curr.days) ? prev : curr);
+      document.getElementById('criticalFactorBadge').innerText = `${maxPhase.name} (${maxPhase.days} Días)`;
+
+      if (costTimeChart) {
+        costTimeChart.data.datasets[0].data = daysAccumArray;
+        costTimeChart.data.datasets[1].data = costPerPhaseArray;
+        costTimeChart.update();
+      }
+
+      if (riskMatrixChart) {
+        riskMatrixChart.data.datasets[0].data = [
+          { x: riskCustomsRed ? 90 : 25, y: 450, label: 'Aduana Canal Rojo' },
+          { x: riskPallets ? 85 : 20, y: 850, label: 'Observación NIMF15' },
+          { x: riskRollover ? 95 : 15, y: 1200, label: 'Rollover Buque' },
+          { x: riskSanitary ? 80 : 30, y: 1100, label: 'Inspección Sanitaria' }
+        ];
+        riskMatrixChart.update();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      updateSimulation();
+
+      const inputs = document.querySelectorAll('select, input');
+      inputs.forEach(element => {
+        element.addEventListener('change', updateSimulation);
+        element.addEventListener('input', updateSimulation);
+      });
+    });
+  </script>
+</body>
+</html>

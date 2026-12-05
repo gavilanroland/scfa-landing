@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCFA - Simulación Operativa San Juan a Rotterdam</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js para visualizaciones -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/30">S</div>
+        <span class="text-xl font-bold tracking-tight text-white">SCFA <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">Camino Crítico & Eventos de Riesgo</span></span>
+      </div>
+      <div class="text-xs text-slate-400">
+        Ruta: <span class="text-slate-200 font-semibold">San Juan (ARG) ➔ Rotterdam (NLD)</span> | Carga: <span class="text-slate-200 font-semibold">Aceite de Oliva</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    
+    <!-- Title -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold text-white">Simulador de Cadena Logística e Impacto Operativo</h1>
+        <p class="text-slate-400 mt-1">Evalúe el impacto financiero y de tiempo acumulado según fallos en puntos de control a lo largo del camino crítico.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- CONTROLES Y DISPARADORES DE EVENTOS DE RIESGO -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Configuración del Lote -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+            1. Definición del Embarque
+          </h2>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Carga Total (Botellas)</label>
+              <input type="number" id="unitsCount" value="15000" step="1000" oninput="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Costo Ex-Works/Botella</label>
+              <input type="number" id="unitCostExw" value="3.50" step="0.10" oninput="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm font-mono text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Tipo de Contenedor</label>
+            <select id="containerType" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="dry_thermal">20' Dry + Aislante Térmico (Thermal Liner)</option>
+              <option value="reefer">20' Reefer (Temperatura Controlada 15°C-18°C)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PUNTOS DE CONTROL & SIMULACIÓN DE RIESGOS -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            2. Puntos de Control y Eventos de Disrupción
+          </h2>
+          <p class="text-xs text-slate-400">Active o desactive contingencias operativas en la ruta para evaluar su impacto en tiempo y dinero:</p>
+
+          <div class="space-y-3">
+            <!-- Evento 1: Canal Rojo Aduana AR -->
+            <label class="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">Aduana Argentina: Canal Rojo</span>
+                <span class="text-[11px] text-slate-400">Inspección física e hiper-verificación (+3 días, +$450 USD)</span>
+              </div>
+              <input type="checkbox" id="riskCustomsRed" onchange="runSimulation()" class="w-4 h-4 accent-amber-500 rounded">
+            </label>
+
+            <!-- Evento 2: Fallo NIMF15 Palets -->
+            <label class="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">Observación NIMF 15 / Sanitaria SENASA</span>
+                <span class="text-[11px] text-slate-400">Re-tratamiento o cambio de palets en BUE (+4 días, +$850 USD)</span>
+              </div>
+              <input type="checkbox" id="riskPalletIssue" onchange="runSimulation()" class="w-4 h-4 accent-amber-500 rounded">
+            </label>
+
+            <!-- Evento 3: Pérdida de Ventana Buque (Cut-Off) -->
+            <label class="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <div>
+                <span class="text-xs font-semibold text-rose-300 block">Pérdida de Cut-Off / Rollover de Buque</span>
+                <span class="text-[11px] text-slate-400">Demora en puerto esperada al siguiente feeder (+7 días, +$1,200 USD storage)</span>
+              </div>
+              <input type="checkbox" id="riskRollover" onchange="runSimulation()" class="w-4 h-4 accent-rose-500 rounded">
+            </label>
+
+            <!-- Evento 4: Inspección Sanitaria NVWA Rotterdam -->
+            <label class="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">Inspección Físico-Química NVWA (Holanda)</span>
+                <span class="text-[11px] text-slate-400">Análisis de laboratorio de laboratorio local (+5 días, +$1,100 EUR en demurrage)</span>
+              </div>
+              <input type="checkbox" id="riskNvwaInspection" onchange="runSimulation()" class="w-4 h-4 accent-amber-500 rounded">
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- VISUALIZACIÓN DEL CAMINO CRÍTICO Y COSTOS -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Tarjetas Metricas KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Tiempo Total Tránsito</span>
+            <span id="kpiTotalDays" class="text-2xl font-bold text-blue-400 mt-1 block">38 días</span>
+            <span id="kpiDaysDelay" class="text-[10px] text-slate-500">+0 días vs óptimo</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Costo Logístico Total</span>
+            <span id="kpiTotalLogistics" class="text-2xl font-bold text-slate-100 mt-1 block">$0</span>
+            <span id="kpiExtraCost" class="text-[10px] text-slate-500">$0 por sobrecostos</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Costo Landed Botella</span>
+            <span id="kpiUnitLanded" class="text-2xl font-bold text-emerald-400 mt-1 block">$0.00</span>
+            <span class="text-[10px] text-slate-400">Puesto en Rotterdam</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">% Incremental Logística</span>
+            <span id="kpiLogisticsShare" class="text-2xl font-bold text-purple-400 mt-1 block">0%</span>
+            <span class="text-[10px] text-slate-500">sobre valor fábrica</span>
+          </div>
+        </div>
+
+        <!-- Gráfico del Camino Crítico Accumulativo -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-semibold text-slate-300 mb-4">Evolución del Tiempo Acumulado por Fase (Días en Camino Crítico)</h3>
+          <div class="h-52">
+            <canvas id="timelineChart"></canvas>
+          </div>
+        </div>
+
+        <!-- TABLA PASO A PASO DEL CAMINO CRÍTICO Y PUNTOS DE CONTROL -->
+        <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-semibold text-slate-200 mb-4">Desglose Operativo y Control de Riesgos</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                <tr>
+                  <th class="p-2.5">Fase / Hito</th>
+                  <th class="p-2.5">Punto de Control Clave</th>
+                  <th class="p-2.5 text-center">Días</th>
+                  <th class="p-2.5 text-right">Costo Est. ($ USD)</th>
+                </tr>
+              </thead>
+              <tbody id="stagesTableBody" class="divide-y divide-slate-800/60">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- LÓGICA DE SIMULACIÓN EN JAVASCRIPT -->
+  <script>
+    let timelineChart;
+
+    // Fases Estándar del Camino Crítico (Línea Base Óptima)
+    const baseStages = [
+      { id: 'plant', name: '1. Origen: Embotellado y Paletizado', location: 'San Juan', control: 'Norma NIMF 15 / Análisis Organoléptico', days: 2, cost: 450 },
+      { id: 'customs_origin', name: '2. Despacho Aduanero Exportación', location: 'San Juan / BUE', control: 'Permiso Embarque / Sistema Malvina', days: 2, cost: 350 },
+      { id: 'inland', name: '3. Flete Terrestre Interior (1100km)', location: 'San Juan ➔ Puerto BUE', control: 'Remito / Monitoreo GPS / Precinto', days: 2, cost: 1650 },
+      { id: 'port_origin', name: '4. Ingreso Portuario & Carga', location: 'Puerto Buenos Aires', control: 'Peso VGM SOLAS / Gate-in Cut-off', days: 3, cost: 600 },
+      { id: 'ocean', name: '5. Tránsito Marítimo Internacional', location: 'Océano Atlántico', control: 'B/L (Bill of Lading) / Monitoreo Temp.', days: 24, cost: 3200 },
+      { id: 'port_dest', name: '6. Arribo, Despacho & NVWA', location: 'Puerto Rotterdam', control: 'Inspección Sanitaria UE / Liberación', days: 3, cost: 850 },
+      { id: 'duties', name: '7. Aranceles e Impuestos UE', location: 'Aduana Rotterdam', control: 'Posición Arancelaria HS 1509.20', days: 1, cost: 1400 },
+      { id: 'last_mile', name: '8. Flete Terrestre Última Milla', location: 'Rotterdam ➔ Depósito', control: 'Devolución de Vacío / CMR Entrega', days: 1, cost: 500 }
+    ];
+
+    function initChart() {
+      const ctx = document.getElementById('timelineChart').getContext('2d');
+      timelineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: baseStages.map(s => s.name.split(':')[0]),
+          datasets: [{
+            label: 'Días Acumulados',
+            data: [],
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointBackgroundColor: '#60a5fa'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+            y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' }, title: { display: true, text: 'Días Transcurridos', color: '#64748b' } }
+          }
+        }
+      });
+    }
+
+    function runSimulation() {
+      const unitsCount = parseFloat(document.getElementById('unitsCount').value) || 1;
+      const unitCostExw = parseFloat(document.getElementById('unitCostExw').value) || 0;
+      const containerType = document.getElementById('containerType').value;
+
+      // Checkboxes de Riesgo
+      const riskCustomsRed = document.getElementById('riskCustomsRed').checked;
+      const riskPalletIssue = document.getElementById('riskPalletIssue').checked;
+      const riskRollover = document.getElementById('riskRollover').checked;
+      const riskNvwaInspection = document.getElementById('riskNvwaInspection').checked;
+
+      // Clonar fases base
+      let currentStages = JSON.parse(JSON.stringify(baseStages));
+
+      // Ajustes por Tipo de Contenedor
+      if (containerType === 'reefer') {
+        currentStages.find(s => s.id === 'ocean').cost += 1100; // Recargo Flete Reefer
+        currentStages.find(s => s.id === 'plant').cost += 300;  // Conexión eléctrica inicial
+      }
+
+      // Aplicar Impacto de Riesgos
+      let extraDays = 0;
+      let extraCost = 0;
+
+      if (riskCustomsRed) {
+        const stage = currentStages.find(s => s.id === 'customs_origin');
+        stage.days += 3;
+        stage.cost += 450;
+        stage.control += ' ⚠️ [CANAL ROJO ACTIVADO]';
+        extraDays += 3;
+        extraCost += 450;
+      }
+
+      if (riskPalletIssue) {
+        const stage = currentStages.find(s => s.id === 'plant');
+        stage.days += 4;
+        stage.cost += 850;
+        stage.control += ' ⚠️ [RE-TRATAMIENTO NIMF15]';
+        extraDays += 4;
+        extraCost += 850;
+      }
+
+      if (riskRollover) {
+        const stage = currentStages.find(s => s.id === 'port_origin');
+        stage.days += 7;
+        stage.cost += 1200; // Almacenaje / Storage extra
+        stage.control += ' ❌ [CUT-OFF PERDIDO - ROLLOVER]';
+        extraDays += 7;
+        extraCost += 1200;
+      }
+
+      if (riskNvwaInspection) {
+        const stage = currentStages.find(s => s.id === 'port_dest');
+        stage.days += 5;
+        stage.cost += 1100; // Demurrage + Laboratorio
+        stage.control += ' 🔬 [INSPECCIÓN RETENIDA NVWA]';
+        extraDays += 5;
+        extraCost += 1100;
+      }
+
+      // Procesar Totales
+      let cumulativeDays = 0;
+      let totalDays = 0;
+      let totalLogisticsCost = 0;
+      let chartDaysData = [];
+
+      const tableBody = document.getElementById('stagesTableBody');
+      tableBody.innerHTML = '';
+
+      currentStages.forEach(stage => {
+        totalDays += stage.days;
+        cumulativeDays += stage.days;
+        totalLogisticsCost += stage.cost;
+        chartDaysData.push(cumulativeDays);
+
+        // Inyectar en Tabla
+        const row = document.createElement('tr');
+        row.className = stage.control.includes('⚠️') || stage.control.includes('❌') || stage.control.includes('🔬') 
+          ? 'bg-rose-950/20 text-rose-200' 
+          : 'hover:bg-slate-900/50';
+
+        row.innerHTML = `
+          <td class="p-2.5 font-sans font-medium">${stage.name} <span class="text-[10px] text-slate-500 block">${stage.location}</span></td>
+          <td class="p-2.5 font-sans text-slate-400">${stage.control}</td>
+          <td class="p-2.5 text-center font-mono font-bold">${stage.days} d</td>
+          <td class="p-2.5 text-right font-mono font-bold">$${stage.cost.toLocaleString('en-US')}</td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+      // Métricas Finales Financieras
+      const totalExwCost = unitsCount * unitCostExw;
+      const totalLandedCost = totalExwCost + totalLogisticsCost;
+      const unitLandedCost = totalLandedCost / unitsCount;
+      const logisticsShare = (totalLogisticsCost / totalExwCost) * 100;
+
+      // Renderizar KPIs
+      document.getElementById('kpiTotalDays').innerText = `${totalDays} días`;
+      document.getElementById('kpiDaysDelay').innerText = extraDays > 0 ? `+${extraDays} días de retraso` : 'Ruta óptima sin demoras';
+      document.getElementById('kpiDaysDelay').className = extraDays > 0 ? 'text-[10px] text-rose-400 font-semibold' : 'text-[10px] text-slate-500';
+
+      document.getElementById('kpiTotalLogistics').innerText = `$${Math.round(totalLogisticsCost).toLocaleString('en-US')}`;
+      document.getElementById('kpiExtraCost').innerText = extraCost > 0 ? `+$${extraCost.toLocaleString('en-US')} por sobrecostos` : 'Sin penalizaciones';
+      document.getElementById('kpiExtraCost').className = extraCost > 0 ? 'text-[10px] text-rose-400 font-semibold' : 'text-[10px] text-slate-500
